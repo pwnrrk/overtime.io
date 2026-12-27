@@ -1,6 +1,4 @@
 import { State, states } from "../State";
-import playerIdle from "../../../assets/1 Main Characters/1/Idle.png";
-import playerIdleBackward from "../../../assets/1 Main Characters/1/Idle_Backward.png";
 import { Player } from "../../objects/Player";
 
 export class Idling extends State {
@@ -10,12 +8,9 @@ export class Idling extends State {
     this.player = player;
   }
   enter(): void {
-    this.player.frameX = 0;
-    this.player.maxFrame = 9;
+    this.player.animator.play("idle");
   }
   handleInput(keys: string[]): void {
-    this.player.model.src =
-      this.player.faceDirection === "right" ? playerIdle : playerIdleBackward;
     if (keys.includes("d") || keys.includes("a") || keys.includes("ArrowRight") || keys.includes("ArrowLeft")) {
       this.player.setState(states.RUNNING);
     } else if (keys.includes("w") || keys.includes(" ") || keys.includes("ArrowUp")) {

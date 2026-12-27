@@ -8,6 +8,9 @@ import { Jumping } from "../states/player/Jumping";
 import { Boundaries } from "../misc/Boundaries";
 import { GameObject } from "./GameObject";
 import { LayerTypes } from "../layers/Layer";
+import { Animator } from "../characters/Animator";
+import { characters, effects } from "../characters/characters";
+import { DEFAULT_SKIN } from "../characters/skins";
 
 interface PlayerConfig {
   position: { x: number; y: number };
@@ -23,7 +26,6 @@ export class Player extends GameObject {
   private static readonly DEFAULT_WIDTH = 32;
   private static readonly DEFAULT_HEIGHT = 32;
   private static readonly DEFAULT_BASE_SPEED = 5;
-  private static readonly DEFAULT_MAX_FRAME = 10;
   private static readonly DEFAULT_WEIGHT = 1;
 
   readonly id: string = "Player1";
@@ -37,9 +39,7 @@ export class Player extends GameObject {
   speed: number = 0;
   baseSpeed: number = Player.DEFAULT_BASE_SPEED;
   boundaries: Boundaries = { top: 0, left: 0, right: 0, bottom: 0 };
-  model: HTMLImageElement;
-  frameX: number = 0;
-  maxFrame: number = Player.DEFAULT_MAX_FRAME;
+  animator: Animator;
   faceDirection: "left" | "right" = "right";
   currentState: State;
   groundEdgeL: number = 0;
@@ -54,7 +54,13 @@ export class Player extends GameObject {
 
   constructor(options: PlayerConfig) {
     super();
-    this.model = new Image();
+    this.animator = new Animator({
+      skins: characters,
+      effects,
+      skin: DEFAULT_SKIN,
+      boxSize: Player.DEFAULT_WIDTH,
+      dev: import.meta.env.DEV,
+    });
     this.initializeBoundaries(options.boundaries);
     this.initializePosition(options.position);
     this.states = this.createStates();
@@ -164,14 +170,7 @@ export class Player extends GameObject {
   }
 
   private updateAnimation(): void {
-    const gameState = Game.getState();
-    if (gameState.frameTimer > this.getFrameInterval()) {
-      if (!this.animateEnd()) {
-        this.frameX++;
-      } else {
-        this.frameX = 0;
-      }
-    }
+    this.animator.update(Game.getState().frameTimer > this.getFrameInterval());
   }
 
   private getFrameInterval(): number {
@@ -189,25 +188,11 @@ export class Player extends GameObject {
   }
 
   draw(context: CanvasRenderingContext2D): void {
-    context.drawImage(
-      this.model,
-      this.frameX * this.width,
-      0,
-      this.width,
-      this.height,
-      this.x,
-      this.y,
-      this.width,
-      this.height,
-    );
+    this.animator.draw(context, this.x, this.y, this.faceDirection);
   }
 
   onGround(): boolean {
     return this.y >= this.boundaries.bottom;
-  }
-
-  animateEnd(): boolean {
-    return this.frameX > this.maxFrame;
   }
 
   setState(state: number): void {
