@@ -20,6 +20,7 @@ export class Jumping extends State {
     }
   }
   handleInput(): void {
+    if (this.player.tryAirJump()) return;
     if (this.player.vy > this.player.weight) {
       this.player.setState(states.FALLING);
     }

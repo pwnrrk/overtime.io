@@ -3,6 +3,7 @@ export enum states {
   RUNNING = 1,
   JUMPING = 2,
   FALLING = 3,
+  DOUBLE_JUMPING = 4,
 }
 
 export abstract class State {

@@ -13,6 +13,8 @@ export class Falling extends State {
   handleInput(): void {
     if (this.player.onGround()) {
       this.player.setState(states.RUNNING);
+    } else {
+      this.player.tryAirJump();
     }
   }
 }

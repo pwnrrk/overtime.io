@@ -5,6 +5,8 @@ import { Running } from "../states/player/Running";
 import { Falling } from "../states/player/Falling";
 import { Idling } from "../states/player/Idling";
 import { Jumping } from "../states/player/Jumping";
+import { DoubleJumping } from "../states/player/DoubleJumping";
+import { AirJump } from "../misc/AirJump";
 import { Boundaries } from "../misc/Boundaries";
 import { GameObject } from "./GameObject";
 import { LayerTypes } from "../layers/Layer";
@@ -51,6 +53,7 @@ export class Player extends GameObject {
   };
 
   private states: State[];
+  private airJump = new AirJump();
 
   constructor(options: PlayerConfig) {
     super();
@@ -91,7 +94,15 @@ export class Player extends GameObject {
     this.initializePosition(position);
     this.physics.vy = 0;
     this.speed = 0;
+    this.airJump.reset();
     this.setState(states.IDLING);
+  }
+
+  /** Spend the single mid-air jump if the player just pressed jump again. */
+  tryAirJump(): boolean {
+    if (!this.airJump.tryConsume()) return false;
+    this.setState(states.DOUBLE_JUMPING);
+    return true;
   }
 
   private createStates(): State[] {
@@ -100,6 +111,7 @@ export class Player extends GameObject {
       new Running(this),
       new Jumping(this),
       new Falling(this),
+      new DoubleJumping(this),
     ];
   }
 
@@ -124,6 +136,7 @@ export class Player extends GameObject {
   }
 
   private handleMovement(): void {
+    this.airJump.update(Input.jumpHeld(), this.onGround());
     this.currentState.handleInput(Input.keys);
 
     if (Input.keys.includes("d") || Input.keys.includes("ArrowRight")) {
@@ -202,7 +215,10 @@ export class Player extends GameObject {
 
   onCollision(target: GameObject): void {
     if (target.name === LayerTypes.GROUND || target.name === "Box") {
-      if (this.currentState.state === "JUMPING") {
+      if (
+        this.currentState.state === "JUMPING" ||
+        this.currentState.state === "DOUBLE_JUMPING"
+      ) {
         this.setState(states.FALLING);
       }
 
