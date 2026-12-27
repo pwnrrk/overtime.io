@@ -1,3 +1,4 @@
+import { loadSkin } from "../characters/skinStorage";
 import { Level } from "../levels/Level";
 import { Practice } from "../levels/Practice";
 import { Collision } from "../misc/Collision";
@@ -76,6 +77,7 @@ export class Game extends Engine {
     Game.player = new Player({
       position: { x: 0, y: centerY },
       boundaries,
+      skin: loadSkin(),
     });
 
     Game.collision = new Collision([Game.player]);

@@ -32,3 +32,8 @@
   gap: 1rem;
   align-items: start;
 }
+
+#ui-overlay button.active {
+  font-weight: bold;
+  outline: 2px solid currentColor;
+}

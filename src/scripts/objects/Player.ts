@@ -13,11 +13,12 @@ import { GameObject } from "./GameObject";
 import { LayerTypes } from "../layers/Layer";
 import { Animator } from "../characters/Animator";
 import { characters, effects } from "../characters/characters";
-import { DEFAULT_SKIN } from "../characters/skins";
+import { DEFAULT_SKIN, type SkinId } from "../characters/skins";
 
 interface PlayerConfig {
   position: { x: number; y: number };
   boundaries: Boundaries;
+  skin?: SkinId;
 }
 
 interface PlayerPhysics {
@@ -61,7 +62,7 @@ export class Player extends GameObject {
     this.animator = new Animator({
       skins: characters,
       effects,
-      skin: DEFAULT_SKIN,
+      skin: options.skin ?? DEFAULT_SKIN,
       boxSize: Player.DEFAULT_WIDTH,
       dev: import.meta.env.DEV,
     });
