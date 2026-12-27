@@ -7,6 +7,8 @@ import { Idling } from "../states/player/Idling";
 import { Jumping } from "../states/player/Jumping";
 import { DoubleJumping } from "../states/player/DoubleJumping";
 import { Hit } from "../states/player/Hit";
+import { Disappearing } from "../states/player/Disappearing";
+import { Appearing } from "../states/player/Appearing";
 import { AirJump } from "../misc/AirJump";
 import { Boundaries } from "../misc/Boundaries";
 import { GameObject } from "./GameObject";
@@ -37,7 +39,6 @@ export class Player extends GameObject {
   readonly width: number = Player.DEFAULT_WIDTH;
   readonly height: number = Player.DEFAULT_HEIGHT;
 
-  turnOnCollision: boolean = true;
   x: number = 0;
   y: number = 0;
   speed: number = 0;
@@ -56,6 +57,10 @@ export class Player extends GameObject {
 
   private states: State[];
   private airJump = new AirJump();
+  private pendingSpawn: {
+    position: { x: number; y: number };
+    boundaries: Boundaries;
+  } | null = null;
 
   constructor(options: PlayerConfig) {
     super();
@@ -69,7 +74,7 @@ export class Player extends GameObject {
     this.initializeBoundaries(options.boundaries);
     this.initializePosition(options.position);
     this.states = this.createStates();
-    this.currentState = this.states[0];
+    this.currentState = this.states[states.APPEARING];
     this.currentState.enter();
   }
 
@@ -87,17 +92,40 @@ export class Player extends GameObject {
   }
 
   /**
-   * Put the player back at a spawn point with a clean slate: fresh
-   * boundaries (shrunk by the player's size, same as on construction),
-   * no leftover vertical velocity, and the idle state.
+   * Start a respawn: the player disappears where they stand, then
+   * `completeRespawn` moves them to the spawn point. Ignored while a spawn
+   * effect is already playing.
    */
   respawn(position: { x: number; y: number }, boundaries: Boundaries): void {
-    this.initializeBoundaries(boundaries);
-    this.initializePosition(position);
+    if (this.frozen) return;
+    this.pendingSpawn = { position, boundaries };
+    this.setState(states.DISAPPEARING);
+  }
+
+  /**
+   * Finish a respawn with a clean slate: fresh boundaries (shrunk by the
+   * player's size, same as on construction), no leftover vertical velocity,
+   * a refilled air jump, then the appearing effect.
+   */
+  completeRespawn(): void {
+    const spawn = this.pendingSpawn;
+    this.pendingSpawn = null;
+    if (spawn) {
+      this.initializeBoundaries(spawn.boundaries);
+      this.initializePosition(spawn.position);
+    }
     this.physics.vy = 0;
     this.speed = 0;
     this.airJump.reset();
-    this.setState(states.IDLING);
+    this.setState(states.APPEARING);
+  }
+
+  get frozen(): boolean {
+    return this.currentState.frozen;
+  }
+
+  get turnOnCollision(): boolean {
+    return !this.frozen;
   }
 
   /** Spend the single mid-air jump if the player just pressed jump again. */
@@ -115,6 +143,8 @@ export class Player extends GameObject {
       new Falling(this),
       new DoubleJumping(this),
       new Hit(this),
+      new Disappearing(this),
+      new Appearing(this),
     ];
   }
 
@@ -124,7 +154,7 @@ export class Player extends GameObject {
 
   /** Take a hit: plays the hit animation and locks movement until it ends. */
   hit(): void {
-    if (this.currentState.state === "HIT") return;
+    if (this.frozen || this.currentState.state === "HIT") return;
     this.setState(states.HIT);
   }
 
@@ -141,6 +171,13 @@ export class Player extends GameObject {
   }
 
   update(context: CanvasRenderingContext2D): void {
+    if (this.frozen) {
+      // Spawn effect: no movement, physics or boundary checks.
+      this.currentState.handleInput(Input.keys);
+      this.updateAnimation();
+      this.draw(context);
+      return;
+    }
     this.handleMovement();
     this.updatePhysics();
     this.updateAnimation();
