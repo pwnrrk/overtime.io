@@ -6,6 +6,7 @@ import { Falling } from "../states/player/Falling";
 import { Idling } from "../states/player/Idling";
 import { Jumping } from "../states/player/Jumping";
 import { DoubleJumping } from "../states/player/DoubleJumping";
+import { Hit } from "../states/player/Hit";
 import { AirJump } from "../misc/AirJump";
 import { Boundaries } from "../misc/Boundaries";
 import { GameObject } from "./GameObject";
@@ -112,7 +113,18 @@ export class Player extends GameObject {
       new Jumping(this),
       new Falling(this),
       new DoubleJumping(this),
+      new Hit(this),
     ];
+  }
+
+  get controlsLocked(): boolean {
+    return this.currentState.locksControls;
+  }
+
+  /** Take a hit: plays the hit animation and locks movement until it ends. */
+  hit(): void {
+    if (this.currentState.state === "HIT") return;
+    this.setState(states.HIT);
   }
 
   get vy(): number {
@@ -139,7 +151,9 @@ export class Player extends GameObject {
     this.airJump.update(Input.jumpHeld(), this.onGround());
     this.currentState.handleInput(Input.keys);
 
-    if (Input.keys.includes("d") || Input.keys.includes("ArrowRight")) {
+    if (this.controlsLocked) {
+      this.speed = 0;
+    } else if (Input.keys.includes("d") || Input.keys.includes("ArrowRight")) {
       this.faceDirection = "right";
       this.speed = this.baseSpeed;
     } else if (Input.keys.includes("a") || Input.keys.includes("ArrowLeft")) {

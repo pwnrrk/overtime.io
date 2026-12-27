@@ -4,10 +4,13 @@ export enum states {
   JUMPING = 2,
   FALLING = 3,
   DOUBLE_JUMPING = 4,
+  HIT = 5,
 }
 
 export abstract class State {
   state: string;
+  /** While true the player ignores movement keys (gravity still applies). */
+  locksControls: boolean = false;
   constructor(state: string) {
     this.state = state;
   }

@@ -47,5 +47,8 @@ export function useEngine() {
         respawn() {
             Game.respawn();
         },
+        hit() {
+            Game.player.hit();
+        },
     };
 }

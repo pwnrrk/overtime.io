@@ -5,7 +5,7 @@ import { useEngine } from "./engine";
 export default function App() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
-  const { start, isRunning, toggleCollisionBox, respawn } = useEngine();
+  const { start, isRunning, toggleCollisionBox, respawn, hit } = useEngine();
 
   useEffect(() => {
     if (!isRunning) start(canvasRef.current);
@@ -17,6 +17,9 @@ export default function App() {
       <div id="ui-overlay">
         <button type="button" onClick={respawn}>
           Re-spawn
+        </button>
+        <button type="button" onClick={hit}>
+          Hit
         </button>
         <button type="button" onClick={toggleCollisionBox}>
           Toggle Collision Box
